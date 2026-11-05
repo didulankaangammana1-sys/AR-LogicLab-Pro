@@ -24,8 +24,8 @@
         "SOCKET_11",
         "SOCKET_12"
       ],
-      "meshObjects": 60,
-      "triangles": 5692,
+      "meshObjects": 72,
+      "triangles": 5596,
       "fbx": "Blender/Exports/CircuitBoard.fbx"
     },
     {

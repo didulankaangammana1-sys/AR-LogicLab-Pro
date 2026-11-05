@@ -145,6 +145,25 @@ def tube(name, points, radius, collection, mat, parent, sides=8):
     return obj
 
 
+def board_trace(name, points, radius, collection, mat, parent):
+    """Build each orthogonal board trace segment as its own clean prism.
+
+    Sweeping one ring mesh through a right-angle path twists its corner faces;
+    Unity's FBX importer rejects those self-intersecting polygons. Separate
+    overlapping rectangular prisms keep each segment manifold and lightweight.
+    """
+    for index in range(len(points) - 1):
+        start = Vector(points[index])
+        end = Vector(points[index + 1])
+        delta = end - start
+        if abs(delta.x) >= abs(delta.y):
+            dimensions = (abs(delta.x) + radius * 2.0, radius * 2.0, radius * 2.0)
+        else:
+            dimensions = (radius * 2.0, abs(delta.y) + radius * 2.0, radius * 2.0)
+        box(f"{name} segment {index + 1}", dimensions, tuple((start + end) * 0.5),
+            collection, mat, parent, bevel=0.0)
+
+
 def torus(name, center, major, minor, collection, mat, parent, major_steps=16, minor_steps=5):
     vertices, faces = [], []
     for i in range(major_steps):
@@ -313,8 +332,9 @@ def make_board(m):
     for index, (x, y, _) in enumerate(anchor_positions, 1):
         target_x = 0.0 if abs(x) > 1 else x
         target_y = 0.0 if abs(y) > 0.5 else y * 0.55
-        tube(f"CircuitBoard trace {index:02d}", [(x, y, 0.081), (target_x, y, 0.081), (target_x, target_y, 0.081)],
-             0.0045, c, m["cyan"], r, 6)
+        board_trace(f"CircuitBoard trace {index:02d}",
+                    [(x, y, 0.081), (target_x, y, 0.081), (target_x, target_y, 0.081)],
+                    0.0045, c, m["cyan"], r)
     text_mesh("CircuitBoard title", "LOGICLAB  /  12-PORT SIGNAL BUS", (0, -0.83, 0.079), 0.048, c, m["glyph"], r)
     return c, r, {"name": "CircuitBoard", "inputs": [], "outputs": [], "socketAnchors": anchors}
 

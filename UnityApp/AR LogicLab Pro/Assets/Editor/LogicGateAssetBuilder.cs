@@ -25,9 +25,27 @@ namespace ARLogicLab.Editor
         private const string ArScenePath = "Assets/_Project/Scenes/03_ARLab.unity";
         private const string MobileRendererPath = "Assets/Settings/Mobile_Renderer.asset";
         private const string ModelFolder = "Assets/_Project/Art/Models/Gates";
+        private const string ComponentModelFolder = "Assets/_Project/Art/Models/Components";
         private const string MaterialsFolder = "Assets/_Project/Art/Materials";
         private const string PrefabFolder = "Assets/_Project/Prefabs/Gates";
+        private const string BoardPrefabFolder = "Assets/_Project/Prefabs/Boards";
+        private const string ComponentPrefabFolder = "Assets/_Project/Prefabs/Components";
+        private const string Phase4PreviewScenePath = "Assets/_Project/Scenes/06_Phase4AssetPreview.unity";
         private static readonly string[] GateNames = { "AND", "OR", "NOT", "NAND", "NOR", "XOR", "XNOR" };
+
+        private sealed class ComponentPrefabSpec
+        {
+            public readonly string Name;
+            public readonly string Folder;
+            public readonly string[] Ports;
+
+            public ComponentPrefabSpec(string name, string folder, params string[] ports)
+            {
+                Name = name;
+                Folder = folder;
+                Ports = ports;
+            }
+        }
 
         [MenuItem("Tools/AR LogicLab/Repair Phase 3 AR Setup")]
         public static void RepairPhase3ArSetup()
@@ -100,6 +118,42 @@ namespace ARLogicLab.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("Premium LogicLab gate prefabs created and validated:\n" + string.Join("\n", reports));
+        }
+
+        [MenuItem("Tools/AR LogicLab/Build Phase 4 Component Prefabs and Preview")]
+        public static void BuildPhase4ComponentPrefabs()
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            EnsureAssetFolder(ComponentModelFolder);
+            EnsureAssetFolder(MaterialsFolder);
+            EnsureAssetFolder(BoardPrefabFolder);
+            EnsureAssetFolder(ComponentPrefabFolder);
+            EnsureAssetFolder(PrefabFolder);
+
+            var materials = CreateGateMaterials();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            string[] boardSockets = Enumerable.Range(1, 12).Select(index => "SOCKET_" + index.ToString("D2")).ToArray();
+            var specs = new[]
+            {
+                new ComponentPrefabSpec("CircuitBoard", BoardPrefabFolder, boardSockets),
+                new ComponentPrefabSpec("InputSwitch", ComponentPrefabFolder, "PORT_OUT_A"),
+                new ComponentPrefabSpec("OutputLED", ComponentPrefabFolder, "PORT_IN_LED"),
+                new ComponentPrefabSpec("ConnectionSocket", ComponentPrefabFolder, "PORT_IN", "PORT_OUT"),
+                new ComponentPrefabSpec("HalfAdder", PrefabFolder, "PORT_IN_A", "PORT_IN_B", "PORT_OUT_SUM", "PORT_OUT_CARRY"),
+            };
+
+            var reports = new List<string>();
+            foreach (ComponentPrefabSpec spec in specs)
+                reports.Add(BuildComponentPrefab(spec, materials));
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            CreatePhase4PreviewScene();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("Phase 4 component prefabs created and validated:\n" + string.Join("\n", reports) +
+                      "\nPreview scene saved at " + Phase4PreviewScenePath + " (not added to Android build scenes).");
         }
 
         private static void ConfigureAndroidXrStartup()
@@ -295,9 +349,7 @@ namespace ARLogicLab.Editor
             for (int i = 1; i < renderers.Length; i++)
                 bounds.Encapsulate(renderers[i].bounds);
 
-            var bodyCollider = root.GetComponent<BoxCollider>();
-            if (bodyCollider == null)
-                throw new InvalidOperationException(root.name + " root BoxCollider was not created.");
+            var bodyCollider = root.GetComponent<BoxCollider>() ?? root.AddComponent<BoxCollider>();
             bodyCollider.center = root.transform.InverseTransformPoint(bounds.center);
             Vector3 localSize = root.transform.InverseTransformVector(bounds.size);
             bodyCollider.size = new Vector3(Mathf.Abs(localSize.x), Mathf.Abs(localSize.y), Mathf.Abs(localSize.z));
@@ -310,7 +362,14 @@ namespace ARLogicLab.Editor
 
         private static void AddPortCollider(GameObject root, string portName)
         {
-            var visualAnchor = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(transform => transform.name == portName);
+            AddPortCollider(root, portName, 0.072f);
+        }
+
+        private static void AddPortCollider(GameObject root, string portName, float radius)
+        {
+            Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
+            var visualAnchor = transforms.FirstOrDefault(transform => transform.name == portName)
+                ?? transforms.FirstOrDefault(transform => transform.name.StartsWith(portName + ".", StringComparison.Ordinal));
             if (visualAnchor == null)
                 throw new InvalidOperationException(root.name + " is missing connector transform " + portName + ".");
 
@@ -325,8 +384,160 @@ namespace ARLogicLab.Editor
             if (collider == null)
                 throw new InvalidOperationException(root.name + " port collider was not created for " + portName + ".");
             collider.center = Vector3.zero;
-            collider.radius = 0.072f;
+            collider.radius = radius;
             collider.isTrigger = true;
+        }
+
+        private static string BuildComponentPrefab(ComponentPrefabSpec spec, Dictionary<string, Material> materials)
+        {
+            string modelPath = ComponentModelFolder + "/" + spec.Name + ".fbx";
+            string prefabPath = spec.Folder + "/" + spec.Name + ".prefab";
+            AssetDatabase.ImportAsset(modelPath, ImportAssetOptions.ForceSynchronousImport);
+
+            var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
+            if (importer == null)
+                throw new InvalidOperationException("Missing FBX model: " + modelPath);
+
+            importer.globalScale = 1.0f;
+            importer.isReadable = false;
+            importer.meshCompression = ModelImporterMeshCompression.Off;
+            importer.importAnimation = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.preserveHierarchy = true;
+            importer.SaveAndReimport();
+            AssetDatabase.ImportAsset(modelPath, ImportAssetOptions.ForceSynchronousImport);
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (model == null)
+                throw new InvalidOperationException("Unity could not import FBX: " + modelPath);
+
+            var modelInstance = PrefabUtility.InstantiatePrefab(model) as GameObject;
+            if (modelInstance == null)
+                throw new InvalidOperationException("Unity could not instantiate FBX: " + modelPath);
+
+            var instance = new GameObject(spec.Name, typeof(BoxCollider));
+            modelInstance.transform.SetParent(instance.transform, false);
+            try
+            {
+                ApplyGateMaterials(instance, materials);
+                AddComponentColliders(instance, spec.Ports);
+                var prefab = PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+                if (prefab == null)
+                    throw new InvalidOperationException("Unity could not save prefab: " + prefabPath);
+
+                ValidateComponentPrefab(prefab, spec.Ports.Length);
+                int triangles = prefab.GetComponentsInChildren<MeshFilter>(true)
+                    .Where(filter => filter.sharedMesh != null)
+                    .Sum(filter => filter.sharedMesh.triangles.Length / 3);
+                return spec.Name + ": " + spec.Ports.Length + " named signal/socket anchors, " + triangles + " triangles";
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static void AddComponentColliders(GameObject root, string[] ports)
+        {
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+                throw new InvalidOperationException(root.name + " has no visible renderers.");
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+
+            var bodyCollider = root.GetComponent<BoxCollider>() ?? root.AddComponent<BoxCollider>();
+            bodyCollider.center = root.transform.InverseTransformPoint(bounds.center);
+            Vector3 localSize = root.transform.InverseTransformVector(bounds.size);
+            bodyCollider.size = new Vector3(Mathf.Abs(localSize.x), Mathf.Abs(localSize.y), Mathf.Abs(localSize.z));
+
+            foreach (string port in ports)
+                AddPortCollider(root, port, 0.052f);
+        }
+
+        private static void ValidateComponentPrefab(GameObject prefab, int expectedPortCount)
+        {
+            if (prefab.GetComponent<BoxCollider>() == null)
+                throw new InvalidOperationException(prefab.name + " has no body collider.");
+            if (prefab.GetComponentsInChildren<SphereCollider>(true).Length != expectedPortCount)
+                throw new InvalidOperationException(prefab.name + " has an incorrect number of socket/port colliders.");
+            if (prefab.GetComponentsInChildren<MeshRenderer>(true).Length == 0)
+                throw new InvalidOperationException(prefab.name + " has no visible mesh renderers.");
+
+            foreach (MeshRenderer renderer in prefab.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (renderer.sharedMaterials.Any(material => material == null || material.shader == null ||
+                    !material.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)))
+                    throw new InvalidOperationException(prefab.name + " contains a missing or non-URP material.");
+            }
+        }
+
+        private static void CreatePhase4PreviewScene()
+        {
+            Scene previousActiveScene = SceneManager.GetActiveScene();
+            Scene previewScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                var lightObject = new GameObject("Phase 4 Preview Key Light", typeof(Light));
+                SceneManager.MoveGameObjectToScene(lightObject, previewScene);
+                var light = lightObject.GetComponent<Light>();
+                light.type = LightType.Directional;
+                light.intensity = 1.25f;
+                light.color = new Color(0.70f, 0.88f, 1.0f);
+                light.shadows = LightShadows.Soft;
+                lightObject.transform.rotation = Quaternion.Euler(48.0f, -32.0f, 0.0f);
+
+                var fillObject = new GameObject("Phase 4 Preview Fill Light", typeof(Light));
+                SceneManager.MoveGameObjectToScene(fillObject, previewScene);
+                var fill = fillObject.GetComponent<Light>();
+                fill.type = LightType.Directional;
+                fill.intensity = 0.42f;
+                fill.color = new Color(0.20f, 0.78f, 1.0f);
+                fill.shadows = LightShadows.None;
+                fillObject.transform.rotation = Quaternion.Euler(25.0f, 145.0f, 0.0f);
+
+                var cameraObject = new GameObject("Phase 4 Preview Camera", typeof(Camera));
+                SceneManager.MoveGameObjectToScene(cameraObject, previewScene);
+                var camera = cameraObject.GetComponent<Camera>();
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(0.012f, 0.025f, 0.043f, 1.0f);
+                camera.orthographic = true;
+                camera.orthographicSize = 1.85f;
+                camera.nearClipPlane = 0.05f;
+                camera.farClipPlane = 30.0f;
+                cameraObject.transform.position = new Vector3(3.25f, 3.4f, -4.8f);
+                cameraObject.transform.LookAt(new Vector3(0.0f, 0.06f, 0.0f));
+
+                InstantiatePreviewPrefab(BoardPrefabFolder + "/CircuitBoard.prefab", Vector3.zero, previewScene);
+                InstantiatePreviewPrefab(ComponentPrefabFolder + "/InputSwitch.prefab", new Vector3(-0.72f, 0.07f, 0.49f), previewScene);
+                InstantiatePreviewPrefab(ComponentPrefabFolder + "/OutputLED.prefab", new Vector3(0.0f, 0.07f, 0.49f), previewScene);
+                InstantiatePreviewPrefab(ComponentPrefabFolder + "/ConnectionSocket.prefab", new Vector3(0.72f, 0.07f, 0.49f), previewScene);
+                InstantiatePreviewPrefab(PrefabFolder + "/HalfAdder.prefab", new Vector3(0.0f, 0.07f, -0.30f), previewScene);
+
+                if (!EditorSceneManager.SaveScene(previewScene, Phase4PreviewScenePath))
+                    throw new InvalidOperationException("Could not save the Phase 4 asset preview scene.");
+            }
+            finally
+            {
+                if (previousActiveScene.IsValid() && previousActiveScene.isLoaded)
+                    SceneManager.SetActiveScene(previousActiveScene);
+                if (previewScene.IsValid() && previewScene.isLoaded)
+                    EditorSceneManager.CloseScene(previewScene, true);
+            }
+        }
+
+        private static void InstantiatePreviewPrefab(string assetPath, Vector3 position, Scene destination)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null)
+                throw new InvalidOperationException("Missing preview prefab: " + assetPath);
+            var instance = PrefabUtility.InstantiatePrefab(prefab, destination) as GameObject;
+            if (instance == null)
+                throw new InvalidOperationException("Could not place preview prefab: " + assetPath);
+            instance.transform.position = position;
+            instance.transform.rotation = Quaternion.identity;
         }
 
         private static void ValidateGatePrefab(GameObject prefab, int inputCount)

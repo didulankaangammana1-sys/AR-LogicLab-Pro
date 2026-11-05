@@ -13,6 +13,8 @@
       "shape": "and",
       "meshObjects": 15,
       "triangles": 2016,
+      "fbxMeshObjects": 19,
+      "fbxTriangles": 5200,
       "fbx": "Blender/Exports/Gate_AND.fbx"
     },
     {
@@ -22,6 +24,8 @@
       "shape": "or",
       "meshObjects": 15,
       "triangles": 2836,
+      "fbxMeshObjects": 19,
+      "fbxTriangles": 8452,
       "fbx": "Blender/Exports/Gate_OR.fbx"
     },
     {
@@ -31,6 +35,8 @@
       "shape": "not",
       "meshObjects": 13,
       "triangles": 1400,
+      "fbxMeshObjects": 16,
+      "fbxTriangles": 3260,
       "fbx": "Blender/Exports/Gate_NOT.fbx"
     },
     {
@@ -40,6 +46,8 @@
       "shape": "and",
       "meshObjects": 17,
       "triangles": 2372,
+      "fbxMeshObjects": 21,
+      "fbxTriangles": 5672,
       "fbx": "Blender/Exports/Gate_NAND.fbx"
     },
     {
@@ -49,6 +57,8 @@
       "shape": "or",
       "meshObjects": 17,
       "triangles": 3192,
+      "fbxMeshObjects": 21,
+      "fbxTriangles": 8924,
       "fbx": "Blender/Exports/Gate_NOR.fbx"
     },
     {
@@ -58,6 +68,8 @@
       "shape": "or",
       "meshObjects": 16,
       "triangles": 3136,
+      "fbxMeshObjects": 20,
+      "fbxTriangles": 8892,
       "fbx": "Blender/Exports/Gate_XOR.fbx"
     },
     {
@@ -67,6 +79,8 @@
       "shape": "or",
       "meshObjects": 18,
       "triangles": 3492,
+      "fbxMeshObjects": 22,
+      "fbxTriangles": 9364,
       "fbx": "Blender/Exports/Gate_XNOR.fbx"
     }
   ]

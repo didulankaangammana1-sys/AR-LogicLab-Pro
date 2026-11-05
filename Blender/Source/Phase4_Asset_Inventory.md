@@ -25,7 +25,7 @@ Use Blender units as meters. The gate face is modeled in the XY plane with its f
 
 ## Validation budgets
 
-- Existing logic gates: preserve the measured 1,400–3,500 triangle range and exact connector counts.
+- Existing logic gates: Blender source meshes contain 1,400–3,492 triangles; round-tripped FBX imports contain 3,260–9,364 triangles after modifier evaluation. Keep each gate below 10,000 imported triangles and preserve exact connector counts. Both counts are recorded in `LogicGates_Manifest.json`.
 - Circuit board and half adder: target fewer than 8,000 and 5,000 triangles, respectively.
 - Input switch, output LED, and connection socket: target fewer than 2,000 triangles each.
 - Every reusable Unity prefab must have a visible mesh, a body collider, and named connector transforms; each signal connector also receives a trigger collider.

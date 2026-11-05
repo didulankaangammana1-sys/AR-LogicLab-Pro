@@ -1,0 +1,73 @@
+{
+  "units": "meters",
+  "frontAxis": "+Z",
+  "leftRightAxis": "X",
+  "inputs": "PORT_IN_A and PORT_IN_B (NOT uses PORT_IN_A only)",
+  "output": "PORT_OUT_Y",
+  "textured": false,
+  "gateAssets": [
+    {
+      "name": "AND",
+      "inputs": 2,
+      "inversionBubble": false,
+      "shape": "and",
+      "meshObjects": 15,
+      "triangles": 2016,
+      "fbx": "Blender/Exports/Gate_AND.fbx"
+    },
+    {
+      "name": "OR",
+      "inputs": 2,
+      "inversionBubble": false,
+      "shape": "or",
+      "meshObjects": 15,
+      "triangles": 2836,
+      "fbx": "Blender/Exports/Gate_OR.fbx"
+    },
+    {
+      "name": "NOT",
+      "inputs": 1,
+      "inversionBubble": true,
+      "shape": "not",
+      "meshObjects": 13,
+      "triangles": 1400,
+      "fbx": "Blender/Exports/Gate_NOT.fbx"
+    },
+    {
+      "name": "NAND",
+      "inputs": 2,
+      "inversionBubble": true,
+      "shape": "and",
+      "meshObjects": 17,
+      "triangles": 2372,
+      "fbx": "Blender/Exports/Gate_NAND.fbx"
+    },
+    {
+      "name": "NOR",
+      "inputs": 2,
+      "inversionBubble": true,
+      "shape": "or",
+      "meshObjects": 17,
+      "triangles": 3192,
+      "fbx": "Blender/Exports/Gate_NOR.fbx"
+    },
+    {
+      "name": "XOR",
+      "inputs": 2,
+      "inversionBubble": false,
+      "shape": "or",
+      "meshObjects": 16,
+      "triangles": 3136,
+      "fbx": "Blender/Exports/Gate_XOR.fbx"
+    },
+    {
+      "name": "XNOR",
+      "inputs": 2,
+      "inversionBubble": true,
+      "shape": "or",
+      "meshObjects": 18,
+      "triangles": 3492,
+      "fbx": "Blender/Exports/Gate_XNOR.fbx"
+    }
+  ]
+}

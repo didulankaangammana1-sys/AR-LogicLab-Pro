@@ -1,0 +1,78 @@
+{
+  "units": "meters",
+  "frontAxis": "+Z",
+  "unityAxisForward": "-Z",
+  "unityAxisUp": "Y",
+  "fbxScale": 1.0,
+  "textured": false,
+  "assets": [
+    {
+      "name": "CircuitBoard",
+      "inputs": [],
+      "outputs": [],
+      "socketAnchors": [
+        "SOCKET_01",
+        "SOCKET_02",
+        "SOCKET_03",
+        "SOCKET_04",
+        "SOCKET_05",
+        "SOCKET_06",
+        "SOCKET_07",
+        "SOCKET_08",
+        "SOCKET_09",
+        "SOCKET_10",
+        "SOCKET_11",
+        "SOCKET_12"
+      ],
+      "meshObjects": 60,
+      "triangles": 5692,
+      "fbx": "Blender/Exports/CircuitBoard.fbx"
+    },
+    {
+      "name": "InputSwitch",
+      "inputs": [],
+      "outputs": [
+        "PORT_OUT_A"
+      ],
+      "meshObjects": 10,
+      "triangles": 1100,
+      "fbx": "Blender/Exports/InputSwitch.fbx"
+    },
+    {
+      "name": "OutputLED",
+      "inputs": [
+        "PORT_IN_LED"
+      ],
+      "outputs": [],
+      "meshObjects": 8,
+      "triangles": 1104,
+      "fbx": "Blender/Exports/OutputLED.fbx"
+    },
+    {
+      "name": "ConnectionSocket",
+      "inputs": [
+        "PORT_IN"
+      ],
+      "outputs": [
+        "PORT_OUT"
+      ],
+      "meshObjects": 12,
+      "triangles": 896,
+      "fbx": "Blender/Exports/ConnectionSocket.fbx"
+    },
+    {
+      "name": "HalfAdder",
+      "inputs": [
+        "PORT_IN_A",
+        "PORT_IN_B"
+      ],
+      "outputs": [
+        "PORT_OUT_SUM",
+        "PORT_OUT_CARRY"
+      ],
+      "meshObjects": 32,
+      "triangles": 3372,
+      "fbx": "Blender/Exports/HalfAdder.fbx"
+    }
+  ]
+}

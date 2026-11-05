@@ -389,6 +389,35 @@ def export_gate(root, collection, gate_name):
     return output
 
 
+def measure_exported_fbx(filepath):
+    """Measure the geometry Unity imports, including evaluated modifiers."""
+    old_objects = set(bpy.data.objects)
+    old_meshes = set(bpy.data.meshes)
+    old_materials = set(bpy.data.materials)
+    old_collections = set(bpy.data.collections)
+    imported_objects = set()
+    imported_collections = set()
+    try:
+        bpy.ops.import_scene.fbx(filepath=str(filepath))
+        imported_objects = set(bpy.data.objects) - old_objects
+        imported_collections = set(bpy.data.collections) - old_collections
+        imported_meshes = [obj for obj in imported_objects if obj.type == "MESH"]
+        triangles = sum(sum(max(0, len(poly.vertices) - 2) for poly in obj.data.polygons)
+                        for obj in imported_meshes)
+        return len(imported_meshes), triangles
+    finally:
+        for obj in imported_objects:
+            bpy.data.objects.remove(obj, do_unlink=True)
+        for collection in imported_collections:
+            bpy.data.collections.remove(collection, do_unlink=True)
+        for mesh in list(bpy.data.meshes):
+            if mesh not in old_meshes and mesh.users == 0:
+                bpy.data.meshes.remove(mesh)
+        for material in list(bpy.data.materials):
+            if material not in old_materials and material.users == 0:
+                bpy.data.materials.remove(material)
+
+
 def main():
     if not hasattr(bpy.ops.export_scene, "fbx"):
         raise RuntimeError("Blender FBX exporter is unavailable in this installation.")
@@ -418,6 +447,7 @@ def main():
         roots.append((root, collection, spec["name"]))
         output = export_gate(root, collection, spec["name"])
         info["fbx"] = str(output.relative_to(REPO_ROOT)).replace("\\", "/")
+        info["fbxMeshObjects"], info["fbxTriangles"] = measure_exported_fbx(output)
         manifest.append(info)
 
     make_stage_and_lighting([root for root, _, _ in roots])

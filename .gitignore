@@ -32,3 +32,14 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Local secrets and signing keys
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key

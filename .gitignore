@@ -43,3 +43,6 @@ Desktop.ini
 *.pfx
 *.pem
 *.key
+
+# Unity Android native build intermediates
+UnityApp/AR LogicLab Pro/.utmp/

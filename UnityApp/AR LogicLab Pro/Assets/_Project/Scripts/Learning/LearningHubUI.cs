@@ -123,6 +123,10 @@ namespace ARLogicLab.Learning
                 CreateAccentMarker(moduleButton.transform);
             }
 
+            CreateButton("Open Quiz", homeView.transform, "Take Logic Quiz", 26,
+                new Vector2(-220.0f, -600.0f), new Vector2(360.0f, 82.0f), OpenQuiz, new Color(0.08f, 0.32f, 0.43f, 1.0f));
+            CreateButton("Open Progress", homeView.transform, "View Progress", 26,
+                new Vector2(220.0f, -600.0f), new Vector2(360.0f, 82.0f), OpenProgress, new Color(0.08f, 0.32f, 0.43f, 1.0f));
             CreateButton("Open AR Lab", homeView.transform, "Open AR Circuit Lab", 32,
                 new Vector2(0.0f, -735.0f), new Vector2(620.0f, 100.0f), OpenArLab, AccentColor);
             CreateText("Learning Hub Footer", homeView.transform, "Five guided topics | Interactive practice is not graded", 22, FontStyle.Normal,
@@ -414,6 +418,16 @@ namespace ARLogicLab.Learning
         private void OpenArLab()
         {
             SceneManager.LoadScene("03_ARLab");
+        }
+
+        private void OpenQuiz()
+        {
+            SceneManager.LoadScene("04_Quiz");
+        }
+
+        private void OpenProgress()
+        {
+            SceneManager.LoadScene("05_Progress");
         }
 
         private void EnsureInputSystemEventSystem()

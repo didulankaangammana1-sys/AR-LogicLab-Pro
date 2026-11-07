@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using ARLogicLab.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -35,6 +36,13 @@ namespace ARLogicLab.Learning
         private Text practiceInputBLabel;
         private Text practicePromptText;
         private Text practiceResultText;
+        private CanvasGroup lessonCardCanvasGroup;
+        private Button lessonNarrationButton;
+        private Text lessonNarrationButtonLabel;
+        private AudioSource narrationAudioSource;
+        private Coroutine viewTransitionRoutine;
+        private Coroutine lessonCardRoutine;
+        private Coroutine narrationRoutine;
         private LearningModuleInfo currentModule;
         private int currentPage;
         private int currentGateIndex;
@@ -44,8 +52,21 @@ namespace ARLogicLab.Learning
         private void Start()
         {
             EnsureInputSystemEventSystem();
+            EnsureNarrationAudioSource();
             BuildCanvas();
             ShowHome();
+        }
+
+        private void EnsureNarrationAudioSource()
+        {
+            narrationAudioSource = GetComponent<AudioSource>();
+            if (narrationAudioSource == null)
+                narrationAudioSource = gameObject.AddComponent<AudioSource>();
+
+            narrationAudioSource.playOnAwake = false;
+            narrationAudioSource.loop = false;
+            narrationAudioSource.spatialBlend = 0.0f;
+            narrationAudioSource.volume = 0.9f;
         }
 
         private void BuildCanvas()
@@ -71,7 +92,7 @@ namespace ARLogicLab.Learning
 
         private GameObject CreateFullScreenView(string name, Transform parent)
         {
-            GameObject view = new GameObject(name, typeof(RectTransform), typeof(Image));
+            GameObject view = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
             view.transform.SetParent(parent, false);
             RectTransform rect = view.GetComponent<RectTransform>();
             rect.anchorMin = Vector2.zero;
@@ -88,6 +109,7 @@ namespace ARLogicLab.Learning
                 new Vector2(0.0f, 805.0f), new Vector2(1000.0f, 100.0f), TextAnchor.MiddleCenter);
             CreateText("Learning Hub Subtitle", homeView.transform, "Choose a module, read the lesson, then try the live input explorer.", 28, FontStyle.Normal,
                 new Vector2(0.0f, 710.0f), new Vector2(960.0f, 90.0f), TextAnchor.MiddleCenter);
+            CreateAccentRule(homeView.transform, new Vector2(0.0f, 755.0f), 260.0f);
 
             LearningModuleInfo[] modules = LearningModuleCatalog.GetAll();
             for (int i = 0; i < modules.Length; i++)
@@ -95,9 +117,10 @@ namespace ARLogicLab.Learning
                 int capturedIndex = i;
                 LearningModuleInfo module = modules[i];
                 string label = module.Title + "\n" + module.Subtitle;
-                CreateButton("Module " + (i + 1), homeView.transform, label, 27,
+                Button moduleButton = CreateButton("Module " + (i + 1), homeView.transform, label, 27,
                     new Vector2(0.0f, 410.0f - i * 205.0f), new Vector2(970.0f, 170.0f),
                     delegate { OpenModule(modules[capturedIndex]); }, GetModuleColor(i));
+                CreateAccentMarker(moduleButton.transform);
             }
 
             CreateButton("Open AR Lab", homeView.transform, "Open AR Circuit Lab", 32,
@@ -118,20 +141,26 @@ namespace ARLogicLab.Learning
                 new Vector2(0.0f, 475.0f), new Vector2(950.0f, 90.0f), TextAnchor.MiddleCenter);
 
             GameObject lessonCard = CreatePanel("Lesson Text Card", lessonView.transform, new Vector2(0.0f, 105.0f), new Vector2(960.0f, 500.0f), PanelColor);
+            lessonCardCanvasGroup = lessonCard.AddComponent<CanvasGroup>();
+            CreateAccentRule(lessonCard.transform, new Vector2(0.0f, 232.0f), 300.0f);
             lessonBodyText = CreateText("Lesson Explanation", lessonCard.transform, "", 32, FontStyle.Normal,
                 Vector2.zero, new Vector2(870.0f, 420.0f), TextAnchor.MiddleLeft);
             lessonPageText = CreateText("Lesson Page", lessonView.transform, "", 24, FontStyle.Normal,
                 new Vector2(0.0f, -190.0f), new Vector2(500.0f, 60.0f), TextAnchor.MiddleCenter);
 
+            lessonNarrationButton = CreateButton("Play Lesson Narration", lessonView.transform, "Play narration", 24,
+                new Vector2(0.0f, -265.0f), new Vector2(380.0f, 64.0f), PlayOrStopNarration, new Color(0.08f, 0.32f, 0.43f, 1.0f));
+            lessonNarrationButtonLabel = lessonNarrationButton.GetComponentInChildren<Text>();
+
             lessonPreviousButton = CreateButton("Previous Lesson Page", lessonView.transform, "Previous", 28,
-                new Vector2(-245.0f, -325.0f), new Vector2(300.0f, 82.0f), PreviousLessonPage, PanelColor);
+                new Vector2(-245.0f, -365.0f), new Vector2(300.0f, 82.0f), PreviousLessonPage, PanelColor);
             lessonNextButton = CreateButton("Next Lesson Page", lessonView.transform, "Next", 28,
-                new Vector2(245.0f, -325.0f), new Vector2(300.0f, 82.0f), NextLessonPage, AccentColor);
+                new Vector2(245.0f, -365.0f), new Vector2(300.0f, 82.0f), NextLessonPage, AccentColor);
             lessonNextLabel = lessonNextButton.GetComponentInChildren<Text>();
             CreateButton("Open Module Practice", lessonView.transform, "Try the interactive explorer", 30,
-                new Vector2(0.0f, -475.0f), new Vector2(700.0f, 90.0f), ShowPractice, new Color(0.08f, 0.38f, 0.52f, 1.0f));
+                new Vector2(0.0f, -500.0f), new Vector2(700.0f, 90.0f), ShowPractice, new Color(0.08f, 0.38f, 0.52f, 1.0f));
             CreateText("Lesson Guidance", lessonView.transform, "Use Previous and Next to read every lesson page.", 22, FontStyle.Normal,
-                new Vector2(0.0f, -600.0f), new Vector2(900.0f, 60.0f), TextAnchor.MiddleCenter);
+                new Vector2(0.0f, -620.0f), new Vector2(900.0f, 60.0f), TextAnchor.MiddleCenter);
         }
 
         private void BuildPracticeView()
@@ -158,6 +187,7 @@ namespace ARLogicLab.Learning
             practiceInputBLabel = practiceInputBButton.GetComponentInChildren<Text>();
 
             GameObject resultCard = CreatePanel("Practice Result Card", practiceView.transform, new Vector2(0.0f, -120.0f), new Vector2(930.0f, 300.0f), PanelColor);
+            CreateAccentRule(resultCard.transform, new Vector2(0.0f, 132.0f), 220.0f);
             practiceResultText = CreateText("Practice Result", resultCard.transform, "", 34, FontStyle.Bold,
                 Vector2.zero, new Vector2(850.0f, 235.0f), TextAnchor.MiddleCenter);
             CreateButton("Practice Modules", practiceView.transform, "Back to Modules", 26,
@@ -182,6 +212,7 @@ namespace ARLogicLab.Learning
         private void RefreshLesson()
         {
             if (currentModule == null) return;
+            StopNarration();
             lessonTitleText.text = currentModule.Title;
             lessonObjectiveText.text = "Learning goal: " + currentModule.Objective;
             lessonStepTitleText.text = "" + (currentPage + 1) + ". " + currentModule.PageTitles[currentPage];
@@ -189,6 +220,8 @@ namespace ARLogicLab.Learning
             lessonPageText.text = "Page " + (currentPage + 1) + " of " + currentModule.PageTitles.Length;
             lessonPreviousButton.interactable = currentPage > 0;
             lessonNextLabel.text = currentPage == currentModule.PageTitles.Length - 1 ? "Open Practice" : "Next";
+            if (lessonCardRoutine != null) StopCoroutine(lessonCardRoutine);
+            lessonCardRoutine = StartCoroutine(FadeLessonCardIn());
         }
 
         private void PreviousLessonPage()
@@ -268,9 +301,114 @@ namespace ARLogicLab.Learning
 
         private void SetActiveView(GameObject active)
         {
-            homeView.SetActive(active == homeView);
-            lessonView.SetActive(active == lessonView);
-            practiceView.SetActive(active == practiceView);
+            if (active != lessonView) StopNarration();
+            if (viewTransitionRoutine != null) StopCoroutine(viewTransitionRoutine);
+
+            GameObject[] views = { homeView, lessonView, practiceView };
+            for (int i = 0; i < views.Length; i++)
+            {
+                CanvasGroup group = views[i].GetComponent<CanvasGroup>();
+                group.interactable = false;
+                group.blocksRaycasts = false;
+                if (views[i] != active)
+                {
+                    group.alpha = 0.0f;
+                    views[i].SetActive(false);
+                }
+            }
+
+            CanvasGroup activeGroup = active.GetComponent<CanvasGroup>();
+            active.SetActive(true);
+            activeGroup.alpha = 0.0f;
+            activeGroup.interactable = true;
+            activeGroup.blocksRaycasts = true;
+            viewTransitionRoutine = StartCoroutine(FadeViewIn(active, activeGroup));
+        }
+
+        private System.Collections.IEnumerator FadeViewIn(GameObject view, CanvasGroup group)
+        {
+            RectTransform rect = view.GetComponent<RectTransform>();
+            Vector2 targetPosition = Vector2.zero;
+            rect.anchoredPosition = new Vector2(0.0f, -18.0f);
+            const float duration = 0.22f;
+            float elapsed = 0.0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float eased = 1.0f - Mathf.Pow(1.0f - t, 3.0f);
+                group.alpha = eased;
+                rect.anchoredPosition = Vector2.Lerp(new Vector2(0.0f, -18.0f), targetPosition, eased);
+                yield return null;
+            }
+
+            group.alpha = 1.0f;
+            rect.anchoredPosition = targetPosition;
+            viewTransitionRoutine = null;
+        }
+
+        private System.Collections.IEnumerator FadeLessonCardIn()
+        {
+            if (lessonCardCanvasGroup == null) yield break;
+            lessonCardCanvasGroup.alpha = 0.0f;
+            const float duration = 0.18f;
+            float elapsed = 0.0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                lessonCardCanvasGroup.alpha = Mathf.Clamp01(elapsed / duration);
+                yield return null;
+            }
+            lessonCardCanvasGroup.alpha = 1.0f;
+            lessonCardRoutine = null;
+        }
+
+        private void PlayOrStopNarration()
+        {
+            if (narrationAudioSource == null || currentModule == null) return;
+            if (narrationAudioSource.isPlaying)
+            {
+                StopNarration();
+                return;
+            }
+
+            string clipName = currentModule.Id + "_" + (currentPage + 1).ToString("00");
+            AudioClip clip = Resources.Load<AudioClip>("Narration/" + clipName);
+            if (clip == null)
+            {
+                Debug.LogError("Narration clip is missing: Resources/Narration/" + clipName);
+                lessonNarrationButtonLabel.text = "Audio unavailable";
+                return;
+            }
+
+            narrationAudioSource.clip = clip;
+            narrationAudioSource.Play();
+            lessonNarrationButtonLabel.text = "Stop narration";
+            if (narrationRoutine != null) StopCoroutine(narrationRoutine);
+            narrationRoutine = StartCoroutine(ResetNarrationButtonAfterPlayback());
+        }
+
+        private System.Collections.IEnumerator ResetNarrationButtonAfterPlayback()
+        {
+            while (narrationAudioSource != null && narrationAudioSource.isPlaying)
+                yield return null;
+            if (lessonNarrationButtonLabel != null)
+                lessonNarrationButtonLabel.text = "Play narration";
+            narrationRoutine = null;
+        }
+
+        private void StopNarration()
+        {
+            if (narrationAudioSource != null && narrationAudioSource.isPlaying)
+                narrationAudioSource.Stop();
+            if (narrationRoutine != null)
+            {
+                StopCoroutine(narrationRoutine);
+                narrationRoutine = null;
+            }
+            if (lessonNarrationButtonLabel != null)
+                lessonNarrationButtonLabel.text = "Play narration";
         }
 
         private void OpenArLab()
@@ -307,12 +445,14 @@ namespace ARLogicLab.Learning
             image.color = color;
             Button button = buttonObject.GetComponent<Button>();
             button.targetGraphic = image;
+            AddSoftShadow(buttonObject);
             button.onClick.AddListener(action);
             ColorBlock colors = button.colors;
             colors.normalColor = color;
             colors.highlightedColor = Color.Lerp(color, Color.white, 0.18f);
             colors.pressedColor = Color.Lerp(color, Color.black, 0.18f);
             colors.selectedColor = colors.highlightedColor;
+            colors.fadeDuration = 0.12f;
             button.colors = colors;
 
             Text text = CreateText("Label", buttonObject.transform, label, fontSize, FontStyle.Bold,
@@ -336,6 +476,7 @@ namespace ARLogicLab.Learning
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
             panel.GetComponent<Image>().color = color;
+            AddSoftShadow(panel);
             return panel;
         }
 
@@ -365,6 +506,44 @@ namespace ARLogicLab.Learning
             text.resizeTextMaxSize = fontSize;
             text.raycastTarget = false;
             return text;
+        }
+
+        private void CreateAccentRule(Transform parent, Vector2 position, float width)
+        {
+            GameObject rule = new GameObject("Cyan Accent", typeof(RectTransform), typeof(Image));
+            rule.transform.SetParent(parent, false);
+            RectTransform rect = rule.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(width, 5.0f);
+            Image image = rule.GetComponent<Image>();
+            image.color = AccentColor;
+            image.raycastTarget = false;
+        }
+
+        private void CreateAccentMarker(Transform parent)
+        {
+            GameObject marker = new GameObject("Cyan Accent Marker", typeof(RectTransform), typeof(Image));
+            marker.transform.SetParent(parent, false);
+            RectTransform rect = marker.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.0f, 0.18f);
+            rect.anchorMax = new Vector2(0.0f, 0.82f);
+            rect.pivot = new Vector2(0.0f, 0.5f);
+            rect.anchoredPosition = new Vector2(10.0f, 0.0f);
+            rect.sizeDelta = new Vector2(7.0f, 0.0f);
+            Image image = marker.GetComponent<Image>();
+            image.color = AccentColor;
+            image.raycastTarget = false;
+        }
+
+        private void AddSoftShadow(GameObject target)
+        {
+            Shadow shadow = target.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.0f, 0.0f, 0.0f, 0.28f);
+            shadow.effectDistance = new Vector2(0.0f, -5.0f);
+            shadow.useGraphicAlpha = true;
         }
 
         private Color GetModuleColor(int index)

@@ -256,6 +256,7 @@ GameObject:
   m_Component:
   - component: {fileID: 227893106}
   - component: {fileID: 227893107}
+  - component: {fileID: 227893108}
   m_Layer: 0
   m_Name: ARPlacementManager
   m_TagString: Untagged
@@ -292,6 +293,65 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ARBoardPlacement
   raycastManager: {fileID: 1073773516}
   boardPrefab: {fileID: 7826637639039514184, guid: 96c3a71dcb0a7f140b2019970464903c, type: 3}
+--- !u!114 &227893108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 227893105}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c690569c1c023c1488bbb043f08abee5, type: 3}
+  m_Name
+  m_EditorClassIdentifier: Assembly-CSharp::ARLogicLab.Circuit.CircuitBoardRuntime
+  boardPlacement: {fileID: 227893107}
+  paletteItems:
+  - displayName: AND
+    kind: 0
+    gateType: 0
+    prefab: {fileID: 5977411699739122962, guid: c4149875a9be1a94c9cdaa956e1aca8c, type: 3}
+  - displayName: OR
+    kind: 0
+    gateType: 1
+    prefab: {fileID: 5910353739970716811, guid: 20297dd7a4f77f44897e6d06f033df5e, type: 3}
+  - displayName: NOT
+    kind: 0
+    gateType: 2
+    prefab: {fileID: 1956885342905231359, guid: 5094447777ae151498e31888475e7dfa, type: 3}
+  - displayName: NAND
+    kind: 0
+    gateType: 3
+    prefab: {fileID: 8734339416563007064, guid: 87ab3d2d716d7c542b2120ca9e555c77, type: 3}
+  - displayName: NOR
+    kind: 0
+    gateType: 4
+    prefab: {fileID: 1495663134517218476, guid: 64b3ff8ab1bfc1646985dca7e7173970, type: 3}
+  - displayName: XOR
+    kind: 0
+    gateType: 5
+    prefab: {fileID: 6793440902441542009, guid: af40b506ba6ef0d4fa43cb4fa048de50, type: 3}
+  - displayName: XNOR
+    kind: 0
+    gateType: 6
+    prefab: {fileID: 2735891149990043624, guid: 27c38eee263433e4c84a3417b9797132, type: 3}
+  - displayName: Half Adder
+    kind: 1
+    gateType: 5
+    prefab: {fileID: 2868859766895355160, guid: 6aad372a788854e448f85e25039f4b03, type: 3}
+  - displayName: Input Switch
+    kind: 2
+    gateType: 0
+    prefab: {fileID: 1244176110411351468, guid: 6abef2b56b71b884db4e6d2f89d1e1e6, type: 3}
+  - displayName: Output LED
+    kind: 3
+    gateType: 0
+    prefab: {fileID: 5650083670354546204, guid: 1675674378b882345a6f573e891907d2, type: 3}
+  - displayName: Connection Socket
+    kind: 4
+    gateType: 0
+    prefab: {fileID: 7039367033806069542, guid: 36d93781870d57249b6f82a7e551d9b6, type: 3}
+  componentHeightOffset: 0.06
 --- !u!1 &393096426
 GameObject:
   m_ObjectHideFlags: 0

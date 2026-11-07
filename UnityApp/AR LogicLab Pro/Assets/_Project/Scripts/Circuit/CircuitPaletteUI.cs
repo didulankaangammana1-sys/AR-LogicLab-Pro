@@ -37,17 +37,19 @@ namespace ARLogicLab.Circuit
             panelRect.sizeDelta = new Vector2(0.0f, 270.0f);
             panelRect.anchoredPosition = Vector2.zero;
             panel.GetComponent<Image>().color = new Color(0.015f, 0.035f, 0.075f, 0.94f);
+            AddSoftShadow(panel);
+            CreateTopAccent(panel.transform);
 
             statusText = CreateText("Circuit Status", panel.transform, 22, TextAnchor.MiddleLeft);
             RectTransform statusRect = statusText.rectTransform;
             statusRect.anchorMin = new Vector2(0.0f, 1.0f);
             statusRect.anchorMax = new Vector2(0.70f, 1.0f);
             statusRect.pivot = new Vector2(0.0f, 1.0f);
-            statusRect.sizeDelta = new Vector2(-10.0f, 48.0f);
-            statusRect.anchoredPosition = new Vector2(18.0f, -8.0f);
+            statusRect.sizeDelta = new Vector2(-10.0f, 36.0f);
+            statusRect.anchoredPosition = new Vector2(18.0f, -3.0f);
 
-            CreateActionButton("Wire", panel.transform, new Vector2(755.0f, -30.0f), WirePressed);
-            CreateActionButton("Reset", panel.transform, new Vector2(930.0f, -30.0f), ResetPressed);
+            CreateActionButton("Wire", panel.transform, new Vector2(755.0f, -50.0f), WirePressed);
+            CreateActionButton("Reset", panel.transform, new Vector2(930.0f, -50.0f), ResetPressed);
             if (items == null) return;
 
             const float buttonWidth = 150.0f;
@@ -99,6 +101,7 @@ namespace ARLogicLab.Circuit
             image.color = GetButtonColor(item.kind);
             Button button = buttonObject.GetComponent<Button>();
             button.targetGraphic = image;
+            ApplyButtonPolish(button, image.color);
             button.onClick.AddListener(delegate
             {
                 Action<CircuitPlaceableDefinition> handler = PlaceRequested;
@@ -127,6 +130,7 @@ namespace ARLogicLab.Circuit
             image.color = new Color(0.08f, 0.55f, 0.72f, 1.0f);
             Button button = buttonObject.GetComponent<Button>();
             button.targetGraphic = image;
+            ApplyButtonPolish(button, image.color);
             button.onClick.AddListener(action);
             Text text = CreateText("Label", buttonObject.transform, 20, TextAnchor.MiddleCenter);
             text.text = label;
@@ -148,6 +152,41 @@ namespace ARLogicLab.Circuit
             text.color = Color.white;
             text.raycastTarget = false;
             return text;
+        }
+
+        private void ApplyButtonPolish(Button button, Color baseColor)
+        {
+            ColorBlock colors = button.colors;
+            colors.normalColor = baseColor;
+            colors.highlightedColor = Color.Lerp(baseColor, Color.white, 0.16f);
+            colors.pressedColor = Color.Lerp(baseColor, Color.black, 0.16f);
+            colors.selectedColor = colors.highlightedColor;
+            colors.fadeDuration = 0.12f;
+            button.colors = colors;
+            AddSoftShadow(button.gameObject);
+        }
+
+        private void AddSoftShadow(GameObject target)
+        {
+            Shadow shadow = target.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.0f, 0.0f, 0.0f, 0.28f);
+            shadow.effectDistance = new Vector2(0.0f, -4.0f);
+            shadow.useGraphicAlpha = true;
+        }
+
+        private void CreateTopAccent(Transform parent)
+        {
+            GameObject accent = new GameObject("Cyan Panel Accent", typeof(RectTransform), typeof(Image));
+            accent.transform.SetParent(parent, false);
+            RectTransform rect = accent.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.0f, 1.0f);
+            rect.anchorMax = new Vector2(1.0f, 1.0f);
+            rect.pivot = new Vector2(0.5f, 1.0f);
+            rect.sizeDelta = new Vector2(0.0f, 4.0f);
+            rect.anchoredPosition = Vector2.zero;
+            Image image = accent.GetComponent<Image>();
+            image.color = new Color(0.05f, 0.66f, 0.82f, 0.95f);
+            image.raycastTarget = false;
         }
 
         private Color GetButtonColor(CircuitPlaceableKind kind)

@@ -303,7 +303,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c690569c1c023c1488bbb043f08abee5, type: 3}
-  m_Name
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ARLogicLab.Circuit.CircuitBoardRuntime
   boardPlacement: {fileID: 227893107}
   paletteItems:

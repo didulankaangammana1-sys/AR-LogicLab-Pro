@@ -21,8 +21,8 @@ namespace ARLogicLab.Circuit
             if (line == null) line = gameObject.AddComponent<LineRenderer>();
             line.useWorldSpace = true;
             line.positionCount = 2;
-            line.startWidth = 0.012f;
-            line.endWidth = 0.012f;
+            line.startWidth = 0.008f;
+            line.endWidth = 0.008f;
             line.numCapVertices = 4;
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) shader = Shader.Find("Sprites/Default");
@@ -46,7 +46,7 @@ namespace ARLogicLab.Circuit
 
             line.SetPosition(0, source.transform.position);
             line.SetPosition(1, target.transform.position);
-            Color color = signal ? new Color(0.05f, 0.92f, 1.0f, 1.0f) : new Color(0.12f, 0.22f, 0.34f, 1.0f);
+            Color color = signal ? new Color(0.05f, 0.92f, 1.0f, 1.0f) : new Color(0.22f, 0.38f, 0.50f, 1.0f);
             line.startColor = color;
             line.endColor = color;
             return true;

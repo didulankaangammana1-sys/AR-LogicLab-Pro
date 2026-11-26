@@ -1,0 +1,34 @@
+[33m37b5630b[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m Update project Setting
+[33m244888cf[m Light output LED red
+[33m50437fe7[m Show wire controls in mobile
+[33mfa284cff[m Scale board parts
+[33mea5239e7[m fix some errors in circuit board placement
+[33mb0fe4040[m Improve AR plane placement and scale circuit parts
+[33mf238ddd7[m Repair errors
+[33mae6268ba[m Fix AR background renderer feature
+[33m7a00dca4[m Fix AR scene error
+[33m17494ab7[m set android portrait mode
+[33m41611c52[m aa quiz
+[33m701f4298[m add UI
+[33m7600b54b[m add learning models
+[33m57a119fc[m add circuit builder
+[33m4e17af75[m add gate logic and truth table
+[33m0df97bfc[m create assest preview
+[33m50356c6a[m wire AR board placement
+[33m31943087[m Create Circuit board
+[33mdc1b2716[m Fix AR camera
+[33mf60d9d91[m test assets
+[33m7c1d575e[m Add Unity prefabs
+[33m85c4f9fd[m Add counts
+[33m1a5df50e[m Fix errors
+[33m9eed3eb8[m Create circuit board
+[33m1b1dca76[m Setup models
+[33me00f1cd8[m Add Blender logic gates and Unity prefabs
+[33m9efd9944[m Complete Android AR setup
+[33mccff148a[m Complete Android AR setup and scenes
+[33mf3df98f9[m Maintainig structure
+[33m9d054d6f[m Configure Android player settings
+[33m028c9e3f[m Install AR Foundation and ARCore
+[33m6aa4bb78[m Create project setup
+[33m638330e6[m Add project folder structure and Git ignore file
+[33me8b4c3f9[m Create unity file

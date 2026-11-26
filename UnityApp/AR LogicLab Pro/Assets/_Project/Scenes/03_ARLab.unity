@@ -293,7 +293,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ARBoardPlacement
   raycastManager: {fileID: 1073773516}
   boardPrefab: {fileID: 7826637639039514184, guid: 96c3a71dcb0a7f140b2019970464903c, type: 3}
-  boardScale: 0.3
+  boardScale: 0.25
   minimumPlaneSize: {x: 0.6, y: 0.6}
   minimumPlaneArea: 0.36
   maximumPlaneDistance: 4
@@ -355,9 +355,9 @@ MonoBehaviour:
     kind: 4
     gateType: 0
     prefab: {fileID: 7039367033806069542, guid: 36d93781870d57249b6f82a7e551d9b6, type: 3}
-  componentHeightOffset: 0.022
-  componentScale: 0.2
-  minimumPortRadius: 0.2
+  componentHeightOffset: 0.025
+  componentScale: 0.25
+  minimumPortRadius: 0.24
 --- !u!1 &393096426
 GameObject:
   m_ObjectHideFlags: 0

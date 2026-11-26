@@ -48,8 +48,8 @@ namespace ARLogicLab.Circuit
             statusRect.sizeDelta = new Vector2(-10.0f, 36.0f);
             statusRect.anchoredPosition = new Vector2(18.0f, -3.0f);
 
-            CreateActionButton("Wire", panel.transform, new Vector2(755.0f, -50.0f), WirePressed);
-            CreateActionButton("Reset", panel.transform, new Vector2(930.0f, -50.0f), ResetPressed);
+            CreateActionButton("Wire", panel.transform, new Vector2(-83.0f, 12.0f), WirePressed);
+            CreateActionButton("Reset", panel.transform, new Vector2(83.0f, 12.0f), ResetPressed);
             if (items == null) return;
 
             const float buttonWidth = 150.0f;
@@ -121,9 +121,9 @@ namespace ARLogicLab.Circuit
             GameObject buttonObject = new GameObject(label + " Button", typeof(RectTransform), typeof(Image), typeof(Button));
             buttonObject.transform.SetParent(parent, false);
             RectTransform rect = buttonObject.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 1.0f);
-            rect.anchorMax = new Vector2(0.5f, 1.0f);
-            rect.pivot = new Vector2(0.5f, 1.0f);
+            rect.anchorMin = new Vector2(0.5f, 0.0f);
+            rect.anchorMax = new Vector2(0.5f, 0.0f);
+            rect.pivot = new Vector2(0.5f, 0.0f);
             rect.sizeDelta = new Vector2(150.0f, 44.0f);
             rect.anchoredPosition = position;
             Image image = buttonObject.GetComponent<Image>();

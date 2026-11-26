@@ -119,7 +119,7 @@ namespace ARLogicLab.Editor
             ARPlaneManager planeManager = primaryOrigin.GetComponent<ARPlaneManager>();
             if (planeManager == null)
                 planeManager = primaryOrigin.gameObject.AddComponent<ARPlaneManager>();
-            planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
+            planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
 
             ARRaycastManager raycastManager = primaryOrigin.GetComponent<ARRaycastManager>();
             if (raycastManager == null)
@@ -179,6 +179,7 @@ namespace ARLogicLab.Editor
                 throw new System.InvalidOperationException("Expected exactly one active Main Camera.");
             if (session == null || origin == null || arCamera == null
                 || origin.GetComponent<ARPlaneManager>() == null
+                || origin.GetComponent<ARPlaneManager>().requestedDetectionMode != PlaneDetectionMode.Horizontal
                 || origin.GetComponent<ARRaycastManager>() != raycastManager
                 || arCamera.GetComponent<ARCameraManager>() == null
                 || arCamera.GetComponent<ARCameraBackground>() == null)

@@ -23,7 +23,9 @@ namespace ARLogicLab.Circuit
     {
         [SerializeField] private ARBoardPlacement boardPlacement;
         [SerializeField] private List<CircuitPlaceableDefinition> paletteItems = new List<CircuitPlaceableDefinition>();
-        [SerializeField] private float componentHeightOffset = 0.06f;
+        [SerializeField] private float componentHeightOffset = 0.022f;
+        [SerializeField, Range(0.05f, 1f)] private float componentScale = 0.2f;
+        [SerializeField, Min(0f)] private float minimumPortRadius = 0.2f;
 
         private readonly List<CircuitBoardSocket> sockets = new List<CircuitBoardSocket>();
         private readonly List<CircuitWire> wires = new List<CircuitWire>();
@@ -190,6 +192,7 @@ namespace ARLogicLab.Circuit
             if (selectedPlaceable == null || selectedPlaceable.prefab == null || boardRoot == null) return;
             Vector3 position = socket.transform.position + boardRoot.transform.up * componentHeightOffset;
             GameObject instance = Instantiate(selectedPlaceable.prefab, position, boardRoot.transform.rotation, boardRoot.transform);
+            instance.transform.localScale = Vector3.one * componentScale;
             instance.name = selectedPlaceable.displayName;
             ConfigureComponent(instance, selectedPlaceable);
             if (!socket.TryOccupy(instance)) { Destroy(instance); SetStatus("Could not use that board socket."); return; }
@@ -234,6 +237,7 @@ namespace ARLogicLab.Circuit
                 if (!child.name.StartsWith("PORT_", StringComparison.Ordinal)) continue;
                 SphereCollider sphere = child.GetComponent<SphereCollider>();
                 if (sphere == null || !sphere.isTrigger) continue;
+                sphere.radius = Mathf.Max(sphere.radius, minimumPortRadius);
                 CircuitPort port = child.GetComponent<CircuitPort>();
                 if (port == null) port = child.gameObject.AddComponent<CircuitPort>();
                 port.Initialize(instance, child.name);

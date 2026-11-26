@@ -26,11 +26,13 @@ namespace ARLogicLab.Circuit
         [SerializeField] private float componentHeightOffset = 0.022f;
         [SerializeField, Range(0.05f, 1f)] private float componentScale = 0.2f;
         [SerializeField, Min(0f)] private float minimumPortRadius = 0.2f;
+        [SerializeField, Min(0f)] private float componentEdgeMargin = 0.12f;
 
-        private readonly List<CircuitBoardSocket> sockets = new List<CircuitBoardSocket>();
+        private readonly List<GameObject> placedComponents = new List<GameObject>();
         private readonly List<CircuitWire> wires = new List<CircuitWire>();
         private readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>();
         private GameObject boardRoot;
+        private Collider boardSurfaceCollider;
         private CircuitPlaceableDefinition selectedPlaceable;
         private CircuitPort selectedPort;
         private CircuitPaletteUI palette;
@@ -41,9 +43,7 @@ namespace ARLogicLab.Circuit
         {
             get
             {
-                int count = 0;
-                for (int i = 0; i < sockets.Count; i++) if (sockets[i].IsOccupied) count++;
-                return count;
+                return placedComponents.Count;
             }
         }
 
@@ -79,35 +79,36 @@ namespace ARLogicLab.Circuit
         {
             if (placedBoard == null || boardRoot != null) return;
             boardRoot = placedBoard;
-            FindBoardSockets();
+            boardSurfaceCollider = FindBoardSurfaceCollider();
             palette = new GameObject("Circuit Palette UI").AddComponent<CircuitPaletteUI>();
             palette.Build(paletteItems);
             palette.PlaceRequested += SelectPlaceable;
             palette.WireRequested += WireButtonPressed;
             palette.ResetRequested += ResetCircuit;
-            SetStatus("Select a part, then tap an empty board socket.");
-            if (sockets.Count == 0)
-                Debug.LogError("Circuit board has no usable SOCKET_01 to SOCKET_12 colliders.", placedBoard);
+            SetStatus("Select a part, then tap any clear spot on the board.");
+            if (boardSurfaceCollider == null)
+                Debug.LogError("Circuit board needs a non-trigger surface collider for free placement.", placedBoard);
         }
 
-        private void FindBoardSockets()
+        private Collider FindBoardSurfaceCollider()
         {
-            sockets.Clear();
-            Transform[] children = boardRoot.GetComponentsInChildren<Transform>(true);
-            for (int i = 0; i < children.Length; i++)
+            Collider rootCollider = boardRoot.GetComponent<Collider>();
+            if (rootCollider != null && !rootCollider.isTrigger) return rootCollider;
+
+            Collider[] candidates = boardRoot.GetComponentsInChildren<Collider>(true);
+            Collider best = null;
+            float largestFootprint = 0f;
+            for (int i = 0; i < candidates.Length; i++)
             {
-                Transform child = children[i];
-                if (!child.name.StartsWith("SOCKET_", StringComparison.Ordinal) || child.name.Length != 9) continue;
-                int number;
-                if (!int.TryParse(child.name.Substring(7), out number)) continue;
-                Collider collider = child.GetComponent<Collider>();
-                if (collider == null || !collider.isTrigger) continue;
-                CircuitBoardSocket socket = child.GetComponent<CircuitBoardSocket>();
-                if (socket == null) socket = child.gameObject.AddComponent<CircuitBoardSocket>();
-                socket.Initialize(number);
-                sockets.Add(socket);
+                Collider candidate = candidates[i];
+                if (candidate == null || candidate.isTrigger) continue;
+                Vector3 size = candidate.bounds.size;
+                float footprint = size.x * size.z;
+                if (footprint <= largestFootprint) continue;
+                largestFootprint = footprint;
+                best = candidate;
             }
-            sockets.Sort(delegate(CircuitBoardSocket a, CircuitBoardSocket b) { return a.SocketNumber.CompareTo(b.SocketNumber); });
+            return best;
         }
 
         private void SelectPlaceable(CircuitPlaceableDefinition definition)
@@ -115,7 +116,7 @@ namespace ARLogicLab.Circuit
             selectedPlaceable = definition;
             selectedPort = null;
             wireMode = false;
-            SetStatus("Tap an empty board socket to place " + definition.displayName + ".");
+            SetStatus("Tap a clear spot on the board to place " + definition.displayName + ".");
         }
 
         private void WireButtonPressed()
@@ -123,22 +124,22 @@ namespace ARLogicLab.Circuit
             wireMode = !wireMode;
             selectedPlaceable = null;
             selectedPort = null;
-            SetStatus(wireMode ? "Tap an output port, then an input port." : "Select a part, then tap a board socket.");
+            SetStatus(wireMode ? "Tap an output port, then an input port." : "Select a part, then tap any clear board spot.");
         }
 
         private void ResetCircuit()
         {
             for (int i = 0; i < wires.Count; i++) if (wires[i] != null) Destroy(wires[i].gameObject);
             wires.Clear();
-            for (int i = 0; i < sockets.Count; i++)
+            for (int i = 0; i < placedComponents.Count; i++)
             {
-                if (sockets[i].Occupant != null) Destroy(sockets[i].Occupant);
-                sockets[i].Clear();
+                if (placedComponents[i] != null) Destroy(placedComponents[i]);
             }
+            placedComponents.Clear();
             selectedPlaceable = null;
             selectedPort = null;
             wireMode = false;
-            SetStatus("Circuit cleared. Select a part, then tap a board socket.");
+            SetStatus("Circuit cleared. Select a part, then tap any clear board spot.");
         }
 
         private void HandleTouch(Vector2 screenPosition)
@@ -156,12 +157,19 @@ namespace ARLogicLab.Circuit
                 CircuitPort port = collider.GetComponent<CircuitPort>();
                 if (port != null && wireMode) { HandlePortTap(port); return; }
 
-                CircuitBoardSocket socket = collider.GetComponent<CircuitBoardSocket>();
-                if (socket != null)
+                if (selectedPlaceable != null)
                 {
-                    if (selectedPlaceable != null) PlaceSelectedComponent(socket);
-                    else SetStatus("Select a part first, or tap Wire to connect ports.");
-                    return;
+                    if (IsPlacedComponentCollider(collider))
+                    {
+                        SetStatus("That spot is occupied. Tap a clear area of the board.");
+                        return;
+                    }
+                    if (IsBoardSurfaceHit(hits[i]))
+                    {
+                        PlaceSelectedComponent(hits[i].point);
+                        return;
+                    }
+                    continue;
                 }
 
                 CircuitInputSwitch inputSwitch = collider.GetComponentInParent<CircuitInputSwitch>();
@@ -173,6 +181,38 @@ namespace ARLogicLab.Circuit
                 }
                 if (port != null) { SetStatus("Tap Wire, then connect an output port to an input port."); return; }
             }
+
+            if (selectedPlaceable != null)
+                SetStatus("Tap a clear spot on the board to place " + selectedPlaceable.displayName + ".");
+            else if (wireMode)
+                SetStatus(selectedPort == null ? "Tap an output port, then an input port." : "Tap the matching input or output port.");
+        }
+
+        private bool IsBoardSurfaceHit(RaycastHit hit)
+        {
+            if (boardSurfaceCollider == null || hit.collider != boardSurfaceCollider || boardRoot == null) return false;
+            if (Vector3.Dot(hit.normal, boardRoot.transform.up) < 0.65f) return false;
+
+            BoxCollider box = boardSurfaceCollider as BoxCollider;
+            if (box == null) return true;
+            Vector3 localPoint = box.transform.InverseTransformPoint(hit.point);
+            Vector3 halfSize = box.size * 0.5f;
+            float edgeMargin = Mathf.Max(componentEdgeMargin, componentScale * 0.5f);
+            return Mathf.Abs(localPoint.x - box.center.x) <= halfSize.x - edgeMargin
+                && Mathf.Abs(localPoint.z - box.center.z) <= halfSize.z - edgeMargin;
+        }
+
+        private bool IsPlacedComponentCollider(Collider collider)
+        {
+            if (collider == null) return false;
+            for (int i = 0; i < placedComponents.Count; i++)
+            {
+                GameObject component = placedComponents[i];
+                if (component == null) continue;
+                Transform componentTransform = component.transform;
+                if (collider.transform == componentTransform || collider.transform.IsChildOf(componentTransform)) return true;
+            }
+            return false;
         }
 
         private bool PointerIsOverUi(Vector2 screenPosition)
@@ -186,16 +226,15 @@ namespace ARLogicLab.Circuit
             return uiRaycastResults.Count > 0;
         }
 
-        private void PlaceSelectedComponent(CircuitBoardSocket socket)
+        private void PlaceSelectedComponent(Vector3 surfacePoint)
         {
-            if (socket.IsOccupied) { SetStatus("Socket " + socket.SocketNumber + " is occupied. Choose another."); return; }
             if (selectedPlaceable == null || selectedPlaceable.prefab == null || boardRoot == null) return;
-            Vector3 position = socket.transform.position + boardRoot.transform.up * componentHeightOffset;
+            Vector3 position = surfacePoint + boardRoot.transform.up * componentHeightOffset;
             GameObject instance = Instantiate(selectedPlaceable.prefab, position, boardRoot.transform.rotation, boardRoot.transform);
             instance.transform.localScale = Vector3.one * componentScale;
             instance.name = selectedPlaceable.displayName;
             ConfigureComponent(instance, selectedPlaceable);
-            if (!socket.TryOccupy(instance)) { Destroy(instance); SetStatus("Could not use that board socket."); return; }
+            placedComponents.Add(instance);
             int portCount = AttachPorts(instance);
             selectedPlaceable = null;
             if (portCount == 0 && instance.GetComponent<CircuitInputSwitch>() == null)

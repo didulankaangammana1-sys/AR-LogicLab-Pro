@@ -5,7 +5,7 @@ namespace ARLogicLab.Circuit
     [DisallowMultipleComponent]
     public sealed class CircuitOutputLed : MonoBehaviour
     {
-        [SerializeField] private Color onEmission = new Color(0.08f, 0.72f, 1.0f);
+        [SerializeField] private Color onEmission = new Color(1.0f, 0.025f, 0.015f);
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private MaterialPropertyBlock propertyBlock;
         private bool value;
